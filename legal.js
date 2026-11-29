@@ -5,12 +5,12 @@
 // translation has the same structure and placeholders as the Spanish one and that the hour estimates match the economy.
 const Legal = (() => {
   // 1.0: first public release on Google Play (privacy policy reorganised, third-party SDKs in section 3).
-  const VERSION = '1.0', EFFECTIVE = new Date(2026, 10, 6);
+  const VERSION = '1.1', EFFECTIVE = new Date(2026, 10, 30);
   const config = typeof WatchEarnLegal !== 'undefined' ? WatchEarnLegal : {operator: {}};
   const operator = config.operator || {};
   const texts = {}, loading = {};
   // Hours of eligible watching to reach the first withdrawal (50,000 coins), counting videos only.
-  const estimates = Object.freeze({at25Minutes: 15, at40: 1.6, at45: 32, at49: 800, at50: 2460, range: Object.freeze([2400, 2550])});
+  const estimates = Object.freeze({at25Minutes: 18, at40: 1.9, at45: 34, at49: 800, at50: 2460, range: Object.freeze([2400, 2550])});
   const esc = value => String(value).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const raw = key => String((key === 'hosting' ? config.hosting : operator[key]) || '').trim();
   const contactEmail = () => /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(raw('email')) ? raw('email') : '';
@@ -70,16 +70,19 @@ const Legal = (() => {
       payoutDays: num(Number(config.payoutDays) || 30), noticeDays: num(Number(config.closingNoticeDays) || 30), claimDays: num(Number(config.closingClaimDays) || 60),
       range: `${num(estimates.range[0])}–${num(estimates.range[1])}`, last: num(Math.floor((estimates.range[0] - estimates.at45) / 100) * 100),
       m25: num(estimates.at25Minutes), h40: num(estimates.at40), h45: num(estimates.at45), h49: num(estimates.at49), h50: num(estimates.at50),
-      c25: num(E.knots[1][0]), c30: num(E.knots[2][0]), c40: num(E.knots[3][0]), c45: num(E.finalBrakeStarts), max: num(E.maxReward), adsPerDay: num(E.ads.perDay),
-      f0: pct(E.knots[0][1]), f25: pct(E.knots[1][1]), f30: pct(E.knots[2][1]), f40: pct(E.knots[3][1]),
+      c25: num(E.prizeKnots[1][0]), c30: num(E.prizeKnots[2][0]), c40: num(E.prizeKnots[3][0]), c45: num(E.finalBrakeStarts), max: num(E.maxReward), adsPerDay: num(E.ads.perDay),
+      f0: pct(E.prizeKnots[0][1]), f25: pct(E.prizeKnots[1][1]), f30: pct(E.prizeKnots[2][1]), f40: pct(E.prizeKnots[3][1]),
       version: esc(VERSION), date: esc(new Intl.DateTimeFormat(locale(), {dateStyle: 'long'}).format(EFFECTIVE))
     };
   }
+  // Plain text, one line per balance: "Saldo 10 €: Vídeo · 5 s = 0,18 monedas; Cofre máximo = 4 monedas".
   function rulesHTML(t, v, balance) {
     const E = CliplyEconomy, current = Number.isFinite(balance) ? E.roundCoins(E.videoRate(balance) * 5) : null, six = {maximumFractionDigits: 6};
+    const coins = n => render(t.rules.coins, {n: num(n, six)}), [label, video, chest] = t.rules.head.map(esc);
+    const lines = [0, 10, 20, 25, 30, 35, 40, 41, 42, 43, 45, 46, 47, 48, 49, 50].map(n => `${label} ${esc(money(n * 1000, {whole: true}))}: ${video} = ${coins(E.roundCoins(E.videoRate(n * 1000) * 5))}; ${chest} = ${coins(E.reward(8000, n * 1000))}`);
     return `<p>${render(t.rules.intro, v)}</p>
-      ${current === null ? '' : `<div class="rules-example"><span>${esc(t.rules.reference)}</span><strong>${render(t.rules.coins, {n: num(current, six)})}</strong></div>`}
-      <table class="rules-table"><thead><tr>${t.rules.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${[0, 10, 20, 25, 30, 35, 40, 41, 42, 43, 45, 46, 47, 48, 49, 50].map(n => `<tr><td>${esc(money(n * 1000, {whole: true}))}</td><td>${num(E.roundCoins(E.videoRate(n * 1000) * 5), six)}</td><td>${num(E.reward(8000, n * 1000), six)}</td></tr>`).join('')}</tbody></table>
+      ${current === null ? '' : `<p>${esc(t.rules.reference)}: ${coins(current)}.</p>`}
+      <p class="rules-lines">${lines.join('<br>')}</p>
       <p>${render(t.rules.rounding, v)}</p>`;
   }
   function currenciesHTML() {
